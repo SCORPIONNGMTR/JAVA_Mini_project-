@@ -1,0 +1,11 @@
+id,fullName,phoneNumber,email,city,locality,bloodGroup,age,status,lastDonationDate,verified,totalDonations,createdAt,updatedAt
+DNR-1001,Jagadeesh J A,8660238809,2026ici_jagadeeshja_a@nie.ac.in,Mysuru,Manandavadi Road,O_POS,21,AVAILABLE,2026-07-18,true,3,2026-11-05T23:16:10.087886,2026-12-05T23:16:10.087886
+DNR-1002,Avinash G H,9945960497,2026ici_avinashgh_a@nie.ac.in,Mysuru,Vijayanagar,A_POS,21,RECENTLY_DONATED,2026-12-08,true,3,2026-11-07T23:16:10.087886,2026-12-08T21:12:48.368290100
+DNR-1003,Nischith Gowda M,9019234379,2025ci_nischithgowdam_a@nie.ac.in,Mysuru,Kuvempunagar,B_POS,20,AVAILABLE,,true,1,2026-11-10T23:16:10.087886,2026-12-05T23:16:10.087886
+DNR-1004,Abhishek B,8618824144,2025ci_abhishekb_a@nie.ac.in,Mysuru,Gokulam,O_NEG,20,AVAILABLE,2026-08-07,true,4,2026-11-15T23:16:10.087886,2026-12-05T23:16:10.087886
+DNR-1005,Likith Kothwal,8660812350,2025ci_likithkothwal_a@nie.ac.in,Mysuru,Saraswathipuram,AB_POS,20,AVAILABLE,,true,1,2026-11-17T23:16:10.087886,2026-12-05T23:16:10.087886
+DNR-1007,Rohan Deshmukh,9880123456,rohan.d@example.com,Bengaluru,Jayanagar,B_NEG,26,AVAILABLE,2026-05-19,true,5,2026-11-23T23:16:10.087886,2026-12-05T23:16:10.087886
+DNR-1008,Kavya Rao,9740112233,kavya.rao@example.com,Mandya,K R Pet,AB_NEG,23,RECENTLY_DONATED,2026-11-13,true,2,2026-11-13T23:16:10.087886,2026-12-05T23:16:10.087886
+DNR-1009,Pranav Shetty,9900112244,pranav.s@example.com,Bengaluru,Indiranagar,O_POS,28,UNAVAILABLE,2026-07-08,true,1,2026-11-25T23:16:10.087886,2026-12-08T20:45:40.645919900
+DNR-3C482B,Nikhil Bhaskar,7892378924,nikhilbhaskar@gmail.com,mysuru,Mysuru,B_POS,19,RECENTLY_DONATED,2026-12-01,true,1,2026-12-08T20:42:45.371454500,2026-12-08T20:53:25.276933600
+DNR-4DD38D,Nischith Gowda M,8660729929,vvvnischithgowdamvvv@gmail.com,Bastipura,Mysore,AB_POS,18,AVAILABLE,,false,0,2026-12-10T12:59:11.914597200,2026-12-10T12:59:11.914597200

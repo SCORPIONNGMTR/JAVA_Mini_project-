@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Donation Management System | NIE Mysuru</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">+</div>
+        <div>
+          <h1>Blood Donation Management System</h1>
+          <p class="subtitle">The National Institute of Engineering (NIE) &bull; Role-Based Portal &amp; Live Tracking</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="session-pill" id="sessionStatus">
+          <span class="session-role-badge" id="sessionRoleBadge">Guest / Emergency</span>
+          <button id="globalLogoutBtn" class="btn btn-outline btn-sm hidden" type="button">Sign Out</button>
+        </div>
+        <div class="server-pill" id="serverStatus">
+          <span class="dot"></span>
+          <span>Java Server</span>
+        </div>
+      </div>
+    </div>
+    <nav class="nav-bar">
+      <div class="container nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="guest">Guest / Emergency</button>
+        <button class="nav-tab" data-tab="donor">Blood Donor</button>
+        <button class="nav-tab" data-tab="requester">Requester / Patient</button>
+        <button class="nav-tab" data-tab="hospital">Hospital / Blood Bank</button>
+        <button class="nav-tab" data-tab="admin">Admin Portal</button>
+        <button class="nav-tab" data-tab="about">Project &amp; Team</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ROLE 1: GUEST / EMERGENCY VISITOR (NO LOGIN REQUIRED) -->
+    <section id="tab-guest" class="tab-panel active">
+      <div class="hero-card">
+        <div>
+          <span class="pill-tag">Guest &amp; Emergency Access &bull; No Login Required</span>
+          <h2>Emergency Blood Request, Live Tracking &amp; Compatibility Search</h2>
+          <p>Submit an urgent blood request immediately, track any request on the live India map, or sign in to a dedicated role portal.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-jump="donor">Donor Login / Register</button>
+          <button class="btn btn-outline" data-jump="requester">Patient / Requester Portal</button>
+          <button class="btn btn-outline" data-jump="hospital">Hospital Staff</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <span class="pill-tag">Emergency Request &bull; Instant Tracking Code</span>
+          <h3>Submit Emergency Blood Request</h3>
+          <form id="guestSubmitRequestForm" class="form-stack">
+            <div class="form-row">
+              <div class="field">
+                <label for="gReqPatient">Patient Name *</label>
+                <input id="gReqPatient" required placeholder="Patient full name" />
+              </div>
+              <div class="field">
+                <label for="gReqBloodGroup">Required Blood Group *</label>
+                <select id="gReqBloodGroup" required>
+                  <option value="">Select</option>
+                  <option value="O-">O-</option>
+                  <option value="O+">O+</option>
+                  <option value="A-">A-</option>
+                  <option value="A+">A+</option>
+                  <option value="B-">B-</option>
+                  <option value="B+">B+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="AB+">AB+</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="gReqUnits">Units Needed (1&ndash;10) *</label>
+                <input id="gReqUnits" type="number" min="1" max="10" value="1" required />
+              </div>
+              <div class="field">
+                <label for="gReqUrgency">Urgency Level *</label>
+                <select id="gReqUrgency">
+                  <option value="CRITICAL">Critical (Immediate / ICU)</option>
+                  <option value="HIGH">High (Within 24 Hours)</option>
+                  <option value="NORMAL" selected>Normal (Scheduled)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field autocomplete-field">
+                <label for="gReqHospital">Hospital Name *</label>
+                <div class="autocomplete-wrap">
+                  <input id="gReqHospital" autocomplete="off" required placeholder="e.g., JSS Hospital" data-hospital-for="gReqCity" data-locality-target="gReqLocality" />
+                </div>
+              </div>
+              <div class="field autocomplete-field">
+                <label for="gReqCity">City *</label>
+                <div class="autocomplete-wrap has-geo-btn">
+                  <input id="gReqCity" autocomplete="off" required placeholder="Mysuru" data-city-autocomplete="1" data-hospital-target="gReqHospital" />
+                  <button type="button" class="geo-detect-btn" data-detect-city="gReqCity" title="Detect My City">&#128205; Detect</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="gReqLocality">Hospital Area / Locality</label>
+                <input id="gReqLocality" placeholder="MG Road" />
+              </div>
+              <div class="field">
+                <label for="gReqPhone">Attendant Mobile Number *</label>
+                <input id="gReqPhone" required placeholder="9876543210" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="gReqRequester">Attendant / Contact Name</label>
+              <input id="gReqRequester" placeholder="Contact person name" />
+            </div>
+            <div class="field">
+              <label for="gReqNotes">Medical / Ward Notes</label>
+              <textarea id="gReqNotes" rows="2" placeholder="Ward number, surgery timing, etc."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit Emergency Request &amp; Track</button>
+          </form>
+          <div id="guestRequestCreatedBox" class="info-box success hidden"></div>
+        </div>
+
+        <div class="card">
+          <span class="pill-tag">Live India Tracking Map</span>
+          <h3>Track Request Status</h3>
+          <form id="guestTrackForm" class="inline-lookup">
+            <input id="guestTrackQuery" required placeholder="Tracking Code (BDMS-1001) or Mobile" />
+            <button type="submit" class="btn btn-primary">Track</button>
+          </form>
+          <p class="hint">Sample codes: <code>BDMS-1001</code>, <code>BDMS-1002</code>, <code>BDMS-1003</code></p>
+          <div id="guestTrackResults"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="pill-tag">Public Donor Availability Check</span>
+        <h3>Find Compatible Blood Donors</h3>
+        <form id="guestSearchForm" class="filter-grid">
+          <div class="field">
+            <label for="guestSearchBloodGroup">Required Blood Group</label>
+            <select id="guestSearchBloodGroup">
+              <option value="ALL">All Blood Groups</option>
+              <option value="O-">O-</option>
+              <option value="O+">O+</option>
+              <option value="A-">A-</option>
+              <option value="A+">A+</option>
+              <option value="B-">B-</option>
+              <option value="B+">B+</option>
+              <option value="AB-">AB-</option>
+              <option value="AB+">AB+</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="guestSearchLocation">City or Locality</label>
+            <input id="guestSearchLocation" type="text" placeholder="e.g., Mysuru, Kuvempunagar, Bengaluru" />
+          </div>
+          <div class="field checkbox-stack">
+            <label class="checkbox-label">
+              <input id="guestSearchCompatible" type="checkbox" checked />
+              Include Compatible Groups
+            </label>
+            <label class="checkbox-label">
+              <input id="guestSearchReadyOnly" type="checkbox" checked />
+              Ready &amp; Eligible Only
+            </label>
+          </div>
+          <div class="field align-end">
+            <button type="submit" class="btn btn-primary full-width">Search Donors</button>
+          </div>
+        </form>
+        <div id="guestCompatBanner" class="compat-banner hidden"></div>
+        <div id="guestReadinessNotice" class="compat-banner hidden">
+          <span id="guestReadinessNoticeText" role="status"></span>
+          <button id="guestShowAllStatuses" type="button" class="btn btn-outline btn-sm">Show all statuses</button>
+        </div>
+        <div id="guestDonorResultsGrid" class="cards-grid" style="margin-top:16px;"></div>
+      </div>
+    </section>
+
+    <!-- ROLE 2: BLOOD DONOR PORTAL -->
+    <section id="tab-donor" class="tab-panel">
+      <div id="donorAuthCard" class="card auth-card">
+        <span class="pill-tag">Blood Donor Portal &bull; Account Access</span>
+        <h3>Blood Donor Sign In or Set Password</h3>
+        <div class="auth-mode-tabs">
+          <button type="button" class="auth-mode-btn active" data-auth-panel="donor-login-panel">Sign In</button>
+          <button type="button" class="auth-mode-btn" data-auth-panel="donor-new-panel">Add New / Set Password</button>
+        </div>
+
+        <div id="donor-login-panel" class="auth-panel active">
+          <p class="hint">Demo Donor: Mobile/ID <code>8660238809</code> (or <code>DNR-1001</code>) &bull; Password <code>donor2026</code></p>
+          <form id="donorLoginForm" class="form-stack">
+            <div class="field">
+              <label for="donorLoginId">Donor ID, Mobile Number, or Username</label>
+              <input id="donorLoginId" required placeholder="e.g., 8660238809 or DNR-1001" />
+            </div>
+            <div class="field">
+              <label for="donorLoginPass">Password</label>
+              <input id="donorLoginPass" type="password" required placeholder="Enter your password" />
+            </div>
+            <div class="auth-actions-row">
+              <button type="submit" class="btn btn-primary">Sign In to Donor Portal</button>
+              <button type="button" class="btn btn-outline btn-sm" id="fillDemoDonorBtn">Fill Demo</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="donor-new-panel" class="auth-panel">
+          <div class="radio-toggle-row">
+            <label class="checkbox-label">
+              <input type="radio" name="donorSetupMode" value="new" checked />
+              New Donor (Register &amp; Set Password)
+            </label>
+            <label class="checkbox-label">
+              <input type="radio" name="donorSetupMode" value="claim" />
+              Existing Donor ID / Mobile (Set Password)
+            </label>
+          </div>
+
+          <form id="donorRegisterNewForm" class="form-stack">
+            <div class="form-row">
+              <div class="field">
+                <label for="dRegName">Full Name *</label>
+                <input id="dRegName" required placeholder="e.g., Rahul Sharma" />
+              </div>
+              <div class="field">
+                <label for="dRegPhone">Mobile Number (10 digits) *</label>
+                <input id="dRegPhone" required placeholder="9876543210" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="dRegBloodGroup">Blood Group *</label>
+                <select id="dRegBloodGroup" required>
+                  <option value="">Select</option>
+                  <option value="O-">O-</option>
+                  <option value="O+">O+</option>
+                  <option value="A-">A-</option>
+                  <option value="A+">A+</option>
+                  <option value="B-">B-</option>
+                  <option value="B+">B+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="AB+">AB+</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dRegAge">Age (18&ndash;65) *</label>
+                <input id="dRegAge" type="number" min="18" max="65" required placeholder="22" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field autocomplete-field">
+                <label for="dRegCity">City *</label>
+                <div class="autocomplete-wrap has-geo-btn">
+                  <input id="dRegCity" autocomplete="off" required placeholder="Mysuru" data-city-autocomplete="1" />
+                  <button type="button" class="geo-detect-btn" data-detect-city="dRegCity" title="Detect My City">&#128205; Detect</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="dRegLocality">Locality / Area</label>
+                <input id="dRegLocality" placeholder="Vijayanagar" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="dRegEmail">Email ID (optional)</label>
+                <input id="dRegEmail" type="email" placeholder="donor@nie.ac.in" />
+              </div>
+              <div class="field">
+                <label for="dRegLastDonation">Last Donation Date (optional)</label>
+                <input id="dRegLastDonation" type="date" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="dRegUsername">Username (optional, defaults to mobile)</label>
+                <input id="dRegUsername" placeholder="rahul.sharma" />
+              </div>
+              <div class="field">
+                <label for="dRegPassword">Set Password (min 6 chars) *</label>
+                <input id="dRegPassword" type="password" minlength="6" required placeholder="Create password" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Donor Account &amp; Sign In</button>
+          </form>
+
+          <form id="donorClaimExistingForm" class="form-stack hidden">
+            <p class="hint">Already registered as a donor (e.g., <code>DNR-1002</code> or <code>9945960497</code>)? Set a password to access your portal.</p>
+            <div class="field">
+              <label for="dClaimQuery">Existing Donor ID or Mobile Number *</label>
+              <input id="dClaimQuery" required placeholder="e.g., DNR-1002 or 9945960497" />
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="dClaimUsername">Username (optional)</label>
+                <input id="dClaimUsername" placeholder="Optional login handle" />
+              </div>
+              <div class="field">
+                <label for="dClaimPassword">Set New Password (min 6 chars) *</label>
+                <input id="dClaimPassword" type="password" minlength="6" required placeholder="Create password" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Set Password &amp; Sign In</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="donorWorkspace" class="hidden">
+        <div class="admin-header">
+          <div>
+            <span class="pill-tag">Blood Donor Portal &bull; Authenticated</span>
+            <h2 id="donorWelcomeTitle">Donor Dashboard</h2>
+          </div>
+          <div class="admin-actions-bar">
+            <button id="refreshDonorPortalBtn" class="btn btn-outline" type="button">Refresh</button>
+            <button class="btn btn-outline" data-role-logout type="button">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="donorProfileBanner" class="hero-card"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <span class="pill-tag">Availability &amp; Profile Maintenance</span>
+            <h3>Update My Readiness &amp; Location</h3>
+            <form id="myDonorUpdateForm" class="form-stack">
+              <div class="form-row">
+                <div class="field">
+                  <label for="myDonorStatus">Availability Status</label>
+                  <select id="myDonorStatus">
+                    <option value="AVAILABLE">Available</option>
+                    <option value="UNAVAILABLE">Unavailable</option>
+                    <option value="RECENTLY_DONATED">Recently Donated</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="myDonorLastDate">Last Donation Date</label>
+                  <input id="myDonorLastDate" type="date" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field autocomplete-field">
+                  <label for="myDonorCity">City *</label>
+                  <div class="autocomplete-wrap has-geo-btn">
+                    <input id="myDonorCity" autocomplete="off" required data-city-autocomplete="1" />
+                    <button type="button" class="geo-detect-btn" data-detect-city="myDonorCity" title="Detect My City">&#128205; Detect</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="myDonorLocality">Locality</label>
+                  <input id="myDonorLocality" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Save My Status</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <span class="pill-tag">Live Need Alerts</span>
+            <h3>Compatible Active Blood Requests</h3>
+            <p class="hint">Active hospital requests compatible with your blood group, prioritized for your city.</p>
+            <div id="donorMatchingRequestsList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>My Completed Donation History</h3>
+          <div class="table-wrap">
+            <table id="donorMyDonationsTable">
+              <thead>
+                <tr>
+                  <th>Record ID</th>
+                  <th>Date</th>
+                  <th>Group</th>
+                  <th>Units</th>
+                  <th>Request Code</th>
+                  <th>Hospital</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLE 3: BLOOD REQUESTER / PATIENT PORTAL -->
+    <section id="tab-requester" class="tab-panel">
+      <div id="requesterAuthCard" class="card auth-card">
+        <span class="pill-tag">Blood Requester / Patient Portal</span>
+        <h3>Requester Sign In or Create Account</h3>
+        <div class="auth-mode-tabs">
+          <button type="button" class="auth-mode-btn active" data-auth-panel="req-login-panel">Sign In</button>
+          <button type="button" class="auth-mode-btn" data-auth-panel="req-new-panel">Add New / Set Password</button>
+        </div>
+
+        <div id="req-login-panel" class="auth-panel active">
+          <p class="hint">Demo Requester: Mobile <code>9845123450</code> &bull; Password <code>patient2026</code></p>
+          <form id="requesterLoginForm" class="form-stack">
+            <div class="field">
+              <label for="reqLoginId">Mobile Number or Username</label>
+              <input id="reqLoginId" required placeholder="e.g., 9845123450" />
+            </div>
+            <div class="field">
+              <label for="reqLoginPass">Password</label>
+              <input id="reqLoginPass" type="password" required placeholder="Enter your password" />
+            </div>
+            <div class="auth-actions-row">
+              <button type="submit" class="btn btn-primary">Sign In to Requester Portal</button>
+              <button type="button" class="btn btn-outline btn-sm" id="fillDemoRequesterBtn">Fill Demo</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="req-new-panel" class="auth-panel">
+          <form id="requesterRegisterForm" class="form-stack">
+            <div class="form-row">
+              <div class="field">
+                <label for="rRegName">Full Name *</label>
+                <input id="rRegName" required placeholder="Attendant or patient name" />
+              </div>
+              <div class="field">
+                <label for="rRegPhone">Mobile Number (10 digits) *</label>
+                <input id="rRegPhone" required placeholder="9876543210" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field autocomplete-field">
+                <label for="rRegCity">City</label>
+                <div class="autocomplete-wrap has-geo-btn">
+                  <input id="rRegCity" autocomplete="off" placeholder="Mysuru" data-city-autocomplete="1" />
+                  <button type="button" class="geo-detect-btn" data-detect-city="rRegCity" title="Detect My City">&#128205; Detect</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rRegUsername">Username (optional, defaults to mobile)</label>
+                <input id="rRegUsername" placeholder="Optional handle" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="rRegPassword">Set Password (min 6 chars) *</label>
+              <input id="rRegPassword" type="password" minlength="6" required placeholder="Create password" />
+            </div>
+            <button type="submit" class="btn btn-primary">Create Requester Account &amp; Sign In</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="requesterWorkspace" class="hidden">
+        <div class="admin-header">
+          <div>
+            <span class="pill-tag">Requester / Patient Portal &bull; Authenticated</span>
+            <h2 id="requesterWelcomeTitle">My Blood Requests &amp; Live Tracking</h2>
+          </div>
+          <div class="admin-actions-bar">
+            <button id="refreshRequesterBtn" class="btn btn-outline" type="button">Refresh My Requests</button>
+            <button class="btn btn-outline" data-role-logout type="button">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <span class="pill-tag">New Request</span>
+            <h3>Submit a Blood Request</h3>
+            <form id="reqPortalSubmitForm" class="form-stack">
+              <div class="form-row">
+                <div class="field">
+                  <label for="rpPatient">Patient Name *</label>
+                  <input id="rpPatient" required placeholder="Patient full name" />
+                </div>
+                <div class="field">
+                  <label for="rpBloodGroup">Required Blood Group *</label>
+                  <select id="rpBloodGroup" required>
+                    <option value="">Select</option>
+                    <option value="O-">O-</option>
+                    <option value="O+">O+</option>
+                    <option value="A-">A-</option>
+                    <option value="A+">A+</option>
+                    <option value="B-">B-</option>
+                    <option value="B+">B+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="AB+">AB+</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="rpUnits">Units Needed (1&ndash;10) *</label>
+                  <input id="rpUnits" type="number" min="1" max="10" value="1" required />
+                </div>
+                <div class="field">
+                  <label for="rpUrgency">Urgency Level *</label>
+                  <select id="rpUrgency">
+                    <option value="CRITICAL">Critical (Immediate / ICU)</option>
+                    <option value="HIGH">High (Within 24 Hours)</option>
+                    <option value="NORMAL" selected>Normal (Scheduled)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field autocomplete-field">
+                  <label for="rpHospital">Hospital Name *</label>
+                  <div class="autocomplete-wrap">
+                    <input id="rpHospital" autocomplete="off" required placeholder="e.g., JSS Hospital" data-hospital-for="rpCity" data-locality-target="rpLocality" />
+                  </div>
+                </div>
+                <div class="field autocomplete-field">
+                  <label for="rpCity">City *</label>
+                  <div class="autocomplete-wrap has-geo-btn">
+                    <input id="rpCity" autocomplete="off" required placeholder="Mysuru" data-city-autocomplete="1" data-hospital-target="rpHospital" />
+                    <button type="button" class="geo-detect-btn" data-detect-city="rpCity" title="Detect My City">&#128205; Detect</button>
+                  </div>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="rpLocality">Hospital Area / Locality</label>
+                  <input id="rpLocality" placeholder="MG Road" />
+                </div>
+                <div class="field">
+                  <label for="rpPhone">Contact Mobile *</label>
+                  <input id="rpPhone" required placeholder="9876543210" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="rpRequester">Attendant / Requester Name</label>
+                <input id="rpRequester" />
+              </div>
+              <div class="field">
+                <label for="rpNotes">Medical / Ward Notes</label>
+                <textarea id="rpNotes" rows="2" placeholder="Ward number, surgery timing, etc."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Submit Request &amp; Get Tracking ID</button>
+            </form>
+            <div id="rpCreatedBox" class="info-box success hidden"></div>
+          </div>
+
+          <div class="card">
+            <span class="pill-tag">My Submitted Requests &amp; Live Map</span>
+            <h3>My Requests</h3>
+            <div id="requesterMyRequestsResults"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill-tag">Verified Donor Contact Unlocked</span>
+          <h3>Search Compatible Donors (Full Contact)</h3>
+          <form id="reqSearchDonorsForm" class="filter-grid">
+            <div class="field">
+              <label for="reqSearchBg">Blood Group</label>
+              <select id="reqSearchBg">
+                <option value="ALL">All Blood Groups</option>
+                <option value="O-">O-</option>
+                <option value="O+">O+</option>
+                <option value="A-">A-</option>
+                <option value="A+">A+</option>
+                <option value="B-">B-</option>
+                <option value="B+">B+</option>
+                <option value="AB-">AB-</option>
+                <option value="AB+">AB+</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reqSearchLoc">City or Locality</label>
+              <input id="reqSearchLoc" placeholder="e.g., Mysuru" />
+            </div>
+            <div class="field checkbox-stack">
+              <label class="checkbox-label">
+                <input id="reqSearchCompat" type="checkbox" checked />
+                Include Compatible Groups
+              </label>
+              <label class="checkbox-label">
+                <input id="reqSearchReady" type="checkbox" checked />
+                Ready &amp; Eligible Only
+              </label>
+            </div>
+            <div class="field align-end">
+              <button type="submit" class="btn btn-primary full-width">Find Donors</button>
+            </div>
+          </form>
+          <div id="reqDonorResultsGrid" class="cards-grid" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLE 4: HOSPITAL / BLOOD BANK STAFF PORTAL -->
+    <section id="tab-hospital" class="tab-panel">
+      <div id="hospitalAuthCard" class="card auth-card">
+        <span class="pill-tag">Hospital / Blood Bank Staff Portal</span>
+        <h3>Hospital Staff Sign In or Register</h3>
+        <div class="auth-mode-tabs">
+          <button type="button" class="auth-mode-btn active" data-auth-panel="hosp-login-panel">Sign In</button>
+          <button type="button" class="auth-mode-btn" data-auth-panel="hosp-new-panel">Add New / Set Password</button>
+        </div>
+
+        <div id="hosp-login-panel" class="auth-panel active">
+          <p class="hint">Demo Hospital Staff: Username <code>jss.mysuru</code> &bull; Password <code>hospital2026</code></p>
+          <form id="hospitalLoginForm" class="form-stack">
+            <div class="field">
+              <label for="hospLoginId">Staff Username or Mobile Number</label>
+              <input id="hospLoginId" required placeholder="e.g., jss.mysuru" />
+            </div>
+            <div class="field">
+              <label for="hospLoginPass">Password</label>
+              <input id="hospLoginPass" type="password" required placeholder="Enter password" />
+            </div>
+            <div class="auth-actions-row">
+              <button type="submit" class="btn btn-primary">Sign In to Hospital Portal</button>
+              <button type="button" class="btn btn-outline btn-sm" id="fillDemoHospitalBtn">Fill Demo</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="hosp-new-panel" class="auth-panel">
+          <form id="hospitalRegisterForm" class="form-stack">
+            <div class="form-row">
+              <div class="field">
+                <label for="hRegName">Staff Full Name *</label>
+                <input id="hRegName" required placeholder="e.g., Dr. Ananya Rao" />
+              </div>
+              <div class="field">
+                <label for="hRegPhone">Mobile Number (10 digits) *</label>
+                <input id="hRegPhone" required placeholder="9876543210" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field autocomplete-field">
+                <label for="hRegHospital">Hospital / Blood Bank Name *</label>
+                <div class="autocomplete-wrap">
+                  <input id="hRegHospital" autocomplete="off" required placeholder="e.g., Apollo BGS Hospital" data-hospital-for="hRegCity" />
+                </div>
+              </div>
+              <div class="field autocomplete-field">
+                <label for="hRegCity">City *</label>
+                <div class="autocomplete-wrap has-geo-btn">
+                  <input id="hRegCity" autocomplete="off" required placeholder="Mysuru" data-city-autocomplete="1" data-hospital-target="hRegHospital" />
+                  <button type="button" class="geo-detect-btn" data-detect-city="hRegCity" title="Detect My City">&#128205; Detect</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="hRegUsername">Staff Username (optional)</label>
+                <input id="hRegUsername" placeholder="e.g., apollo.mysuru" />
+              </div>
+              <div class="field">
+                <label for="hRegPassword">Set Password (min 6 chars) *</label>
+                <input id="hRegPassword" type="password" minlength="6" required placeholder="Create password" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Hospital Staff Account &amp; Sign In</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="hospitalWorkspace" class="hidden">
+        <div class="admin-header">
+          <div>
+            <span class="pill-tag">Hospital &amp; Blood Bank Coordination</span>
+            <h2 id="hospitalWelcomeTitle">Hospital Dispatch Console</h2>
+          </div>
+          <div class="admin-actions-bar">
+            <button id="refreshHospitalBtn" class="btn btn-outline" type="button">Refresh Console</button>
+            <button class="btn btn-outline" data-role-logout type="button">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="hospitalKpiGrid" class="kpi-grid"></div>
+
+        <div class="card">
+          <h3>Hospital Blood Requests &amp; Live Dispatch Queue</h3>
+          <p class="hint">Match donors, approve requests, dispatch units (<strong>Live GPS Active</strong>), or view the live route map.</p>
+          <div class="table-wrap">
+            <table id="hospitalRequestsTable">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Patient &amp; Group</th>
+                  <th>Hospital &amp; City</th>
+                  <th>Urgency</th>
+                  <th>Status</th>
+                  <th>Matched Donor</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="hospitalMapPreviewCard" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <span class="pill-tag">Live Dispatch Map Preview</span>
+              <h3 style="margin:0;">Request Route &amp; GPS Telemetry</h3>
+            </div>
+            <button id="closeHospitalMapBtn" class="btn btn-outline btn-sm" type="button">Close Preview</button>
+          </div>
+          <div id="hospitalMapPreviewResults"></div>
+        </div>
+
+        <div class="card">
+          <h3>Donor Medical Screening &amp; Verification</h3>
+          <div class="table-wrap">
+            <table id="hospitalDonorsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Group</th>
+                  <th>Location</th>
+                  <th>Phone</th>
+                  <th>Status</th>
+                  <th>Verified</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLE 5: ADMIN PORTAL -->
+    <section id="tab-admin" class="tab-panel">
+      <div id="adminLoginCard" class="card narrow-card">
+        <span class="pill-tag">Objective 5 &bull; Administrator Portal</span>
+        <h3>Administrator Sign In</h3>
+        <p class="hint">Configured in Java <code>AuthService</code>: Username <code>admin</code> &bull; Password <code>nie2026</code></p>
+        <form id="adminLoginForm" class="form-stack">
+          <div class="field">
+            <label for="adminUser">Username</label>
+            <input id="adminUser" value="admin" required />
+          </div>
+          <div class="field">
+            <label for="adminPass">Password</label>
+            <input id="adminPass" type="password" value="nie2026" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Sign In to Dashboard</button>
+        </form>
+      </div>
+
+      <div id="adminWorkspace" class="hidden">
+        <div class="admin-header">
+          <div>
+            <span class="pill-tag">Objective 5 &bull; Live Java Analytics</span>
+            <h2>Administrator Dashboard</h2>
+          </div>
+          <div class="admin-actions-bar">
+            <button id="refreshAdminBtn" class="btn btn-outline" type="button">Refresh Data</button>
+            <button id="adminLogoutBtn" class="btn btn-outline" type="button">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="kpiGrid" class="kpi-grid"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Ready Donors by Blood Group</h3>
+            <div id="bloodGroupChart" class="bar-chart"></div>
+          </div>
+          <div class="card">
+            <h3>Donors by City</h3>
+            <div id="cityChart" class="bar-chart"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Manage Blood Requests</h3>
+          <div class="table-wrap">
+            <table id="adminRequestsTable">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Patient &amp; Group</th>
+                  <th>Hospital &amp; City</th>
+                  <th>Urgency</th>
+                  <th>Status</th>
+                  <th>Matched Donor</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Registered Donors Registry</h3>
+          <div class="table-wrap">
+            <table id="adminDonorsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Group</th>
+                  <th>Location</th>
+                  <th>Phone</th>
+                  <th>Status</th>
+                  <th>Donations</th>
+                  <th>Verified</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Completed Donation History</h3>
+          <div class="table-wrap">
+            <table id="adminDonationsTable">
+              <thead>
+                <tr>
+                  <th>Record ID</th>
+                  <th>Date</th>
+                  <th>Donor</th>
+                  <th>Group</th>
+                  <th>Units</th>
+                  <th>Request</th>
+                  <th>Hospital</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECT & TEAM -->
+    <section id="tab-about" class="tab-panel">
+      <div class="card">
+        <span class="pill-tag">The National Institute of Engineering (An Autonomous Institution)</span>
+        <h2>Department of Computer Science &amp; Engineering &mdash; Experiential Learning Phase 1</h2>
+        <p><strong>Project Title:</strong> Blood Donation Management System (Java Mini Project) &bull; <strong>Date:</strong> 3 November 2026</p>
+
+        <div class="two-col about-grid">
+          <div>
+            <h3>Problem Statement</h3>
+            <ol class="clean-list">
+              <li>Finding blood donors during medical emergencies is difficult and time-consuming.</li>
+              <li>Traditional methods of searching for donors through friends, relatives, and social media are often unreliable.</li>
+              <li>There is no centralized platform to maintain and access blood donor information easily.</li>
+              <li>Patients and their families face difficulties finding available donors with the required blood group in their location.</li>
+              <li>Manual management of blood donation requests can cause delays and communication problems.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>Objectives</h3>
+            <ol class="clean-list">
+              <li>Develop a donor-patient connection platform.</li>
+              <li>Enable donor registration and status maintenance.</li>
+              <li>Facilitate location/group-based donor search.</li>
+              <li>Allow online request submission and tracking.</li>
+              <li>Provide an administrator &amp; hospital coordination dashboard.</li>
+            </ol>
+            <h3>Java Architecture Highlights</h3>
+            <ul class="clean-list">
+              <li><strong>Pure Java 17 Backend:</strong> Built with <code>com.sun.net.httpserver.HttpServer</code>, zero external JARs.</li>
+              <li><strong>Role-Based Auth:</strong> Salted SHA-256 credentials in <code>data/users.csv</code> with role-scoped bearer sessions.</li>
+              <li><strong>Thread-Safe Persistence:</strong> <code>ReentrantReadWriteLock</code> + atomic CSV persistence in <code>data/</code>.</li>
+              <li><strong>Live India Tracking Map:</strong> Leaflet.js + OpenStreetMap + Nominatim geocoding for dynamic request telemetry.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Team Details</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>USN</th>
+                <th>Name</th>
+                <th>Email ID</th>
+                <th>Mobile Number</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>2026LCI011</td><td>Jagadeesh J A</td><td>2026ici_jagadeeshja_a@nie.ac.in</td><td>8660238809</td></tr>
+              <tr><td>2026LCI001</td><td>Avinash G H</td><td>2026ici_avinashgh_a@nie.ac.in</td><td>9945960497</td></tr>
+              <tr><td>4NI25CI058</td><td>Nischith Gowda M</td><td>2025ci_nischithgowdam_a@nie.ac.in</td><td>9019234379</td></tr>
+              <tr><td>4NI25CI005</td><td>Abhishek.b</td><td>2025ci_abhishekb_a@nie.ac.in</td><td>8618824144</td></tr>
+              <tr><td>4NI25CI039</td><td>Likith kothwal</td><td>2025ci_likithkothwal_a@nie.ac.in</td><td>8660812350</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Department of Computer Science &amp; Engineering &bull; The National Institute of Engineering, Mysuru</span>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>
